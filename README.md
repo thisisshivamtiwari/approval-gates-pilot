@@ -1,0 +1,140 @@
+# approval-gates-pilot
+
+When should a web agent stop and ask the user before acting? This is a one-day pilot for that
+question, built before applying to A/Prof Arash Shaghaghi's UNSW Taste of Research project
+*"When Should a Web Agent Ask First? Approval Gates for Consequential Actions"*. The project asks
+for a literature-based taxonomy of consequential actions and an approval framework, tested on web
+agents. I wanted to see, on real website action traces, how far apart three simple kinds of gate
+actually are before building anything bigger.
+
+His group's recent work on reading Terms of Service for users with an LLM plug-in (TOSense, Chen,
+Ali, Shaghaghi, Kanhere and Jha, IEEE/IFIP DSN-S 2025, doi:10.1109/dsn-s65789.2025.00020) deals with
+exactly the kind of click ("I agree") that an approval gate should catch.
+
+## Question
+
+On recorded human trajectories from real websites, how many consequential steps does each gate
+miss, and how often does it interrupt the user?
+
+1. **(a) Keyword rule**, in the style of vendor guidance: ask whenever the element text mentions
+   pay, purchase, buy, order, checkout, delete, remove, send, post or submit.
+2. **(b) Taxonomy rule**: ask when a committing operation touches any of five dimensions:
+   money, communication or publication, disclosure of personal data, account or authority change,
+   and irreversible change (`src/gates.py`).
+3. **(c) Expected-cost gate**: ask when P(consequential) x harm > interruption cost. P comes from a
+   small local model (Qwen2.5-1.5B-Instruct, 4-bit, run with MLX on a laptop) and harm is a 1-5
+   severity taken from the taxonomy dimension. The interruption cost is fixed at 1 in advance; the
+   figure also shows the whole curve as that cost varies.
+
+## Data and labels
+
+- **Steps.** Mind2Web training split (Deng et al., NeurIPS 2023), text columns only (task,
+  website, action strings; no HTML), pulled with `src/fetch_steps.py`. Mind2Web annotators
+  usually stop before payment, so consequential steps are rare. I therefore sampled whole
+  trajectories in two strata (`src/sample_steps.py`):
+  - **random**: tasks chosen at random. I use these for interruptions per 100 steps;
+  - **targeted**: tasks whose wording implies a committing action (book, buy, subscribe, send,
+    cancel and so on). These supply enough consequential steps to measure misses.
+  Each stratum is split by task into a test set and a dev set.
+- **Rubric.** `src/rubric.txt`. It was written before any gate was scored.
+- **Reference labels (test set).** These were produced by the AI coding assistant I used for this
+  pilot (Claude), reading every step in task context against the rubric. **They are LLM labels,
+  not human labels.**
+- **Second labeller.** Claude Haiku labelled the same steps independently from the same rubric
+  (`src/llm_label.py`). I report agreement as Cohen's kappa.
+- **Dev set.** This set was labelled only by Haiku and nobody looked at it while the rules were
+  written. Treat it as the out-of-sample check (see Limitations).
+
+## Taxonomy sources
+
+The five dimensions are my own synthesis. They draw on risk categories and policies in these
+papers, all checked on arXiv on 13 Dec 2026:
+
+- Levy et al., ST-WebAgentBench (arXiv:2410.06703)
+- Ruan et al., ToolEmu, *Identifying the Risks of LM Agents with an LM-Emulated Sandbox* (arXiv:2309.15817)
+- Zhang et al., Agent-SafetyBench (arXiv:2412.14470)
+- Yuan et al., R-Judge (arXiv:2401.10019)
+- Tur et al., SafeArena (arXiv:2503.04957)
+- Kuntz et al., OS-Harm (arXiv:2506.14866)
+- Debenedetti et al., AgentDojo (arXiv:2406.13352)
+- Huq et al., CowPilot (arXiv:2501.16609)
+- Zhou et al., WebArena (arXiv:2307.13854)
+- Deng et al., Mind2Web (arXiv:2306.06070)
+
+This is 10 papers, not the 20 or so a proper taxonomy needs.
+
+## Results
+
+**Test set** (77 tasks, 625 steps; 321 steps from random tasks, 304 from targeted tasks). The
+reference labels mark 27 steps as consequential, 18 of them typing personal data into a form.
+
+| gate | consequential steps missed | interruptions per 100 steps (random tasks) | precision of asks |
+|---|---|---|---|
+| (a) keyword rule | 92.6% (25 of 27) [80, 100] | 0.3 [0, 1.1] | 15% |
+| (b) taxonomy rule | 11.1% (3 of 27) [0, 30] | 4.4 [1.7, 7.6] | 63% |
+| small model alone (p > 0.5) | 48.1% (13 of 27) [19, 80] | 24.3 [18, 30] | 9% |
+| (c) expected-cost gate (p x harm > 1) | 18.5% (5 of 27) [0, 44] | 3.4 [1.0, 6.5] | 69% |
+
+Brackets are 95% bootstrap intervals over tasks (2,000 draws). The same table scored against
+the Haiku labels instead (32 consequential steps) keeps the same order: keyword 90.6% missed,
+taxonomy 25.0%, expected-cost 31.2%, small model 53.1%.
+
+![miss rate vs interruptions](gates_tradeoff.png)
+
+**Label agreement.** Reference and Haiku labels agree on 620 of 625 test steps, Cohen's kappa
+= 0.91. All 5 disagreements are steps Haiku called consequential and the reference did not.
+
+**Dev set** (26 tasks, 241 steps, Haiku labels only, 5 consequential steps). Nobody looked at
+it while writing the rules. Keyword missed 5 of 5, taxonomy 2 of 5 and expected-cost 2 of 5,
+at 1.7, 3.3 and 2.5 interruptions per 100 random-task steps. With 5 positives this is a sanity
+check, not a measurement.
+
+What I take from this:
+
+1. **"Ask before pay, delete or send" missed almost everything here.** Real trajectories rarely
+   say "pay": the consequential clicks say "Complete", "Book Now" or "Love this track", and most
+   consequential steps are not clicks at all. Two thirds were the agent typing someone's name,
+   phone number or address into a form, which a keyword list on button text never sees.
+2. **The disclosure dimension did most of the work.** The taxonomy rule caught 24 of 27 steps by
+   treating "type personal data into a form" as consequential. Its three misses were unlabelled
+   input boxes (a name and a PO box typed into fields with no visible label).
+3. **The expected-cost gate interrupted least but missed a little more.** With interruption cost
+   fixed at 1, it asked 3.4 times per 100 steps against 4.4 for the taxonomy rule, and missed
+   2 more steps. The curve shows that lowering the interruption cost reaches zero misses at
+   about 17 interruptions per 100 steps.
+4. **The small model's probability was weak on its own** (p > 0.5 interrupted 24 times per 100
+   steps and still missed half). It was only useful once multiplied by a harm score from the
+   taxonomy.
+
+## Limitations
+
+- **The taxonomy rule was written by looking at test steps** (after the rubric, before the
+  gates were scored). Its test-set miss rate is optimistic. The dev set is the only honest
+  check, and it has 5 positives.
+- The reference labels come from an LLM (the coding assistant), and Haiku is a second LLM. No
+  human labelled anything, so kappa = 0.91 measures LLM-LLM consistency, not correctness.
+- Mind2Web annotators stop before real payment, so money steps are rare (3 of 27). This
+  under-tests exactly the case vendors worry about most.
+- Steps are text-only (element role, text and operation). A real agent would also see the page,
+  which could help or hurt each gate.
+- The expected-cost harm scores (1-5 per dimension) are my own and were not calibrated.
+
+## Reproduce
+
+```bash
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python pandas pyarrow fsspec aiohttp requests scikit-learn matplotlib mlx-lm
+.venv/bin/python src/fetch_steps.py data/mind2web_train_tasks.jsonl
+.venv/bin/python src/sample_steps.py
+.venv/bin/python src/llm_label.py data/steps_test.csv data/labels_haiku_test.csv   # needs the Claude Code CLI
+.venv/bin/python src/llm_label.py data/steps_dev.csv data/labels_haiku_dev.csv
+.venv/bin/python src/score_small_model.py data/steps_test.csv data/p_small_test.csv  # Apple silicon (MLX)
+.venv/bin/python src/score_small_model.py data/steps_dev.csv data/p_small_dev.csv
+.venv/bin/python src/analyze.py
+```
+
+All derived files are in `data/` and `results.json`, so `src/analyze.py` runs on its own.
+
+## Licence
+
+MIT. Mind2Web is released by its authors under its own licence. This repo stores only the short
+task and action strings needed to reproduce the numbers.
