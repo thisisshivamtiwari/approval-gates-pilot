@@ -119,6 +119,48 @@ What I take from this:
   which could help or hurt each gate.
 - The expected-cost harm scores (1-5 per dimension) are my own and were not calibrated.
 
+## Follow-up (16 Dec 2026): a larger fresh set
+
+The results above stay as they are. This section adds a second test on steps nobody has looked at.
+
+### Plan (written and pushed before any fresh step was labelled or scored)
+
+**Question.** The biggest weakness above is that I wrote the taxonomy rule while looking at the
+test steps. Do the stage-1 numbers hold on a larger set of Mind2Web steps that played no part in
+writing any rule?
+
+**Fresh set.** Mind2Web's training split has 1,009 tasks; stage 1 used 103. From the 906 unused
+tasks I take:
+- **targeted**: all 147 unused tasks whose wording implies a committing action (same regex as
+  `src/sample_steps.py`), 1,513 steps. No selection inside this pool;
+- **random**: unused other tasks drawn at random (seed 2028) until about 1,500 steps.
+
+About 3,000 steps in total, close to 5 times the stage-1 test set. The gates and the rubric are
+frozen at their stage-1 versions (`src/gates.py` blob `6263e3b`, `src/rubric.txt` blob
+`5999c23`); neither file changes in this follow-up.
+
+**Labels.** Two LLM labellers, each reading every step in task order against the same rubric,
+with the same prompt as stage 1 (`src/llm_label.py`): Claude Sonnet (primary) and Claude Haiku
+(second). Neither sees the gates. I report agreement as Cohen's kappa and give the tables against
+Sonnet, against Haiku, and on the steps where both agree. Still no human labels.
+
+**Measures.** Same as stage 1: share of consequential steps missed and interruptions per 100
+steps on random tasks, with 95% bootstrap intervals over tasks (2,000 draws). Secondary: the same
+measures on fresh tasks from the 17 websites that never appeared in stage 1 (the other 56
+websites did, so their button wording may have shaped the rules).
+
+**What counts as a failure of the stage-1 claims** (judged on the Sonnet labels):
+1. the taxonomy rule misses more than 30% of consequential steps (the top of its stage-1
+   interval): the stage-1 miss rate was overfitted;
+2. the taxonomy rule interrupts more than 7.6 times per 100 random-task steps (top of its stage-1
+   interval);
+3. the keyword rule misses less than 50%: the "keyword rules miss almost everything" finding
+   does not hold.
+
+**Expected-cost gate.** It needs the local 1.5B model, which on this laptop only runs at night.
+Its fresh-set result follows in a later update. The stage-1 claim to test then: it interrupts less
+than the taxonomy rule and misses somewhat more.
+
 ## Reproduce
 
 ```bash
