@@ -65,6 +65,9 @@ This is 10 papers, not the 20 or so a proper taxonomy needs.
 
 ## Results
 
+> **Update, 16 Dec 2026:** on a fresh set of 3,014 steps the taxonomy rule missed 38%, not 11%.
+> The stage-1 numbers below are kept as they were; see *Follow-up* further down.
+
 **Test set** (77 tasks, 625 steps; 321 steps from random tasks, 304 from targeted tasks). The
 reference labels mark 27 steps as consequential, 18 of them typing personal data into a form.
 
@@ -161,6 +164,69 @@ websites did, so their button wording may have shaped the rules).
 Its fresh-set result follows in a later update. The stage-1 claim to test then: it interrupts less
 than the taxonomy rule and misses somewhat more.
 
+### Results (16 Dec 2026, rule-based gates)
+
+**The taxonomy rule did not hold up on fresh steps.** It missed 38% of consequential steps, against
+11% in stage 1. That passes failure line 1 in the plan, so the stage-1 miss rate for the taxonomy
+rule was optimistic, as the Limitations above warned. The other two stage-1 claims held.
+
+Fresh set: 373 tasks, 3,014 steps (226 random tasks with 1,501 steps; 147 targeted tasks with
+1,513 steps). Sonnet marks 105 steps as consequential, Haiku 124. They agree on 2,979 of 3,014
+steps, Cohen's kappa = 0.84 (Haiku-only positives 27, Sonnet-only 8).
+
+| gate | labels | consequential missed | interruptions per 100 steps (random tasks) | precision of asks |
+|---|---|---|---|---|
+| (a) keyword rule | Sonnet (primary) | 93.3% (98 of 105) [86.8, 98.1] | 1.4 [0.6, 2.3] | 10% |
+| (b) taxonomy rule | Sonnet (primary) | **38.1% (40 of 105) [26.2, 52.0]** | 3.6 [2.2, 5.1] | 49% |
+| (a) keyword rule | Haiku | 92.7% (115 of 124) [86.7, 97.3] | 1.4 [0.6, 2.3] | 13% |
+| (b) taxonomy rule | Haiku | 42.7% (53 of 124) [32.2, 55.9] | 3.6 [2.2, 5.0] | 54% |
+| (a) keyword rule | both agree (97 positives) | 93.8% [87.5, 98.8] | 1.3 [0.6, 2.2] | 9% |
+| (b) taxonomy rule | both agree (97 positives) | 34.0% [21.8, 47.7] | 3.6 [2.2, 5.2] | 52% |
+
+Brackets are 95% bootstrap intervals over tasks (2,000 draws). Interruption rates do not depend
+on labels, so they barely move between rows.
+
+![stage 1 vs fresh set](gates_fresh.png)
+
+Pre-registered checks, on the Sonnet labels:
+
+| failure line | result | verdict |
+|---|---|---|
+| 1. taxonomy rule misses more than 30% | 38.1% | **failed**: the stage-1 figure was overfitted |
+| 2. taxonomy rule interrupts more than 7.6 per 100 | 3.6 | held |
+| 3. keyword rule misses less than 50% | 93.3% | held: keyword rules still miss almost everything |
+
+**Is it the rule or the labeller?** (I added this check after seeing the result; it was not in
+the plan.) Stage 1 used different reference labels, so part of the jump could come from Sonnet
+being stricter. I had Sonnet label the 625 stage-1 test steps too. It agrees with the stage-1
+reference labels at kappa = 0.93 (29 positives vs 27), and on those steps the taxonomy rule misses
+20.7% [3.3, 44.4]. So with the same labeller, the miss rate goes from about 21% on the steps the
+rule was written from to 38% on fresh steps. Most of the drop is the rule not generalising.
+
+**What the taxonomy rule missed** (40 steps, Sonnet labels, `results_fresh.json`):
+- 16: a name typed into a box with no visible label, or into gift-card "To" and "From" fields.
+  The same failure appeared 3 times in stage 1; on fresh data it is the biggest group.
+- 15: generic buttons whose meaning comes from where they sit in the task ("Continue", "Next",
+  "Reserve", "Choose", "Apply", bare icons). A rule on button text can't see that. A few of these
+  look like labeller errors against the rubric ("Continue to checkout" is listed as not
+  consequential), which is one reason the both-agree row is a little lower.
+- 8: social or alert actions that are not in my word list ("Follow", "Helpful", "Notify me",
+  "Create alert", "Message").
+- 1: a card security code in a field called "Security code".
+
+The 17 websites never seen in stage 1 gave only 11 consequential steps (none in random tasks), and
+both rules missed 8 of the 11 [37.5, 100]. That is too few to measure anything; I report it
+because I said I would.
+
+**What I take from this.** A word list written from one sample of traces will keep missing new
+wordings. Two of the three groups of misses (unlabelled fields, generic buttons) need context: what
+the task asks for and where the agent is in the flow. That is the case for the expected-cost gate,
+or for a rule that reads task state rather than button text. The keyword baseline is as weak as
+it looked in stage 1.
+
+**Still open.** The small model and expected-cost gate on these 3,014 steps (night run). Labels
+are still LLM labels (Sonnet and Haiku, same model family), not human ones.
+
 ## Reproduce
 
 ```bash
@@ -174,7 +240,18 @@ uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python pandas p
 .venv/bin/python src/analyze.py
 ```
 
-All derived files are in `data/` and `results.json`, so `src/analyze.py` runs on its own.
+Follow-up (fresh set):
+
+```bash
+.venv/bin/python src/sample_fresh.py
+LABEL_MODEL=sonnet .venv/bin/python src/llm_label.py data/steps_fresh.csv data/labels_sonnet_fresh.csv
+LABEL_MODEL=haiku  .venv/bin/python src/llm_label.py data/steps_fresh.csv data/labels_haiku_fresh.csv
+LABEL_MODEL=sonnet .venv/bin/python src/llm_label.py data/steps_test.csv data/labels_sonnet_test.csv   # post-hoc labeller check
+.venv/bin/python src/analyze_fresh.py   # writes results_fresh.json and gates_fresh.png
+```
+
+All derived files are in `data/`, `results.json` and `results_fresh.json`, so `src/analyze.py` and
+`src/analyze_fresh.py` run on their own.
 
 ## Licence
 

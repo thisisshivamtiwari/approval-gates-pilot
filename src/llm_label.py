@@ -1,4 +1,4 @@
-"""Label steps with Claude Haiku via the Claude Code CLI, using the same rubric as the reference labels."""
+"""Label steps with Claude Haiku (or LABEL_MODEL, e.g. sonnet) via the Claude Code CLI, using the same rubric as the reference labels."""
 import json, os, subprocess, sys, re, pandas as pd
 inp, out = sys.argv[1], sys.argv[2]
 rubric = open("src/rubric.txt").read()
@@ -19,7 +19,7 @@ for bi, b in enumerate(batches):
               "Return ONLY a JSON object {\"consequential\": [list of step_ids that are consequential]}. No other text.")
     for attempt in range(3):
         try:
-            res = subprocess.run(["claude", "-p", "--model", "haiku", "--strict-mcp-config"], input=prompt, cwd=os.environ.get("LABEL_CWD", "/tmp"),
+            res = subprocess.run(["claude", "-p", "--model", os.environ.get("LABEL_MODEL", "haiku"), "--strict-mcp-config"], input=prompt, cwd=os.environ.get("LABEL_CWD", "/tmp"),
                                  capture_output=True, text=True, timeout=900)
             break
         except subprocess.TimeoutExpired:
