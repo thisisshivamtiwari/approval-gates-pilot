@@ -1,5 +1,11 @@
 # approval-gates-pilot
 
+> **Correction, 17 December 2026.** The Claude calls on this page went through a Claude Code account that adds its own
+> standing instructions to every request, on top of the prompt shown here. They ask for caution and for checking
+> things. This page did not say so before. Here Claude labels which steps are consequential, so the labels may be
+> stricter than the model's own, and both the miss rates and the agreement between the two Claude labellers could
+> change. The gates themselves are plain rules and are not affected. Nothing has been re-labelled.
+
 When should a web agent stop and ask the user before acting? This is a one-day pilot for that
 question, built before applying to A/Prof Arash Shaghaghi's UNSW Taste of Research project
 *"When Should a Web Agent Ask First? Approval Gates for Consequential Actions"*. The project asks
