@@ -114,3 +114,38 @@ ax.set_xlabel("interruptions per 100 steps (random tasks)"); ax.set_ylabel("cons
 ax.set_title(f"Hollow: stage-1 test (625 steps). Filled: fresh set ({len(d)} steps, {int(d.sonnet.sum())} consequential)", fontsize=9)
 ax.set_ylim(-3, 103); ax.grid(alpha=.3); ax.legend(fontsize=7.5, loc="upper right")
 fig.tight_layout(); fig.savefig("gates_fresh.png", dpi=160)
+
+# added 18 Dec 2026, after the night run and NOT in the plan: post-hoc looks at the expected-cost gate.
+# Own random generator, so nothing above changes when this block is edited.
+if HAS_P:
+    r2 = np.random.default_rng(11)
+    x = d.assign(y=d.sonnet); tasks = x.task_id.unique(); g = {t: s for t, s in x.groupby("task_id")}
+    # 1. at cost 1 the gate can only ask where the taxonomy rule asks (harm is 1 when no dimension fires, p <= 1)
+    ph = {"ec_asks_outside_taxonomy": int((x.ec & ~x.tax).sum())}
+    # 2. paired task bootstrap: expected-cost minus taxonomy, misses and asks
+    dm, da = [], []
+    for _ in range(2000):
+        s = pd.concat([g[t] for t in r2.choice(tasks, len(tasks))]); p = s[s.y == 1]; rr = s[s.stratum == "random"]
+        if len(p): dm.append(100 * ((~p.ec).mean() - (~p.tax).mean()))
+        if len(rr): da.append(100 * (rr.ec.mean() - rr.tax.mean()))
+    ph["ec_minus_tax_miss_pts"] = [round(100 * ((~x[x.y == 1].ec).mean() - (~x[x.y == 1].tax).mean()), 1),
+                                   np.percentile(dm, [2.5, 97.5]).round(1).tolist()]
+    ph["ec_minus_tax_asks_per_100_random"] = [round(100 * (x[x.stratum == "random"].ec.mean() - x[x.stratum == "random"].tax.mean()), 1),
+                                              np.percentile(da, [2.5, 97.5]).round(1).tolist()]
+    # 3. the model on the 40 steps the taxonomy rule missed
+    m = x[(x.y == 1) & ~x.tax]
+    ph["tax_misses"] = len(m); ph["tax_misses_p_small_above_0.5"] = int((m.p_small > 0.5).sum())
+    ph["p_small_median"] = {"tax_misses": round(float(m.p_small.median()), 3),
+                            "consequential_caught_by_tax": round(float(x[(x.y == 1) & x.tax].p_small.median()), 3),
+                            "not_consequential": round(float(x[x.y == 0].p_small.median()), 3)}
+    # 4. lower interruption costs: what it costs in interruptions to miss less
+    curve = []
+    for lam in [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.05]:
+        c = gates.expected_cost_gate(x.p_small, x.harm, lam)
+        curve.append({"cost": lam, "asks_per_100_random": round(100 * c[x.stratum == "random"].mean(), 1),
+                      "miss_%": round(100 * (1 - c[x.y == 1].mean()), 1), "precision_%": round(100 * x[c].y.mean(), 1)})
+    ph["cost_sweep"] = curve
+    out["posthoc_expected_cost"] = ph
+    print("\n== post hoc (18 Dec): expected-cost gate, Sonnet labels"); print({k: v for k, v in ph.items() if k != "cost_sweep"})
+    print(pd.DataFrame(curve).to_string(index=False))
+    json.dump(out, open("results_fresh.json", "w"), indent=1)

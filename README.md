@@ -72,6 +72,9 @@ This is 10 papers, not the 20 or so a proper taxonomy needs.
 ## Results
 
 > **Update, 16 Dec 2026:** on a fresh set of 3,014 steps the taxonomy rule missed 38%, not 11%.
+> **Update, 18 Dec 2026:** on the same fresh set the expected-cost gate missed 50%, not 19%, and
+> point 3 below does not hold: getting it to zero misses took about 92 interruptions per 100
+> steps, not 17.
 > The stage-1 numbers below are kept as they were; see *Follow-up* further down.
 
 **Test set** (77 tasks, 625 steps; 321 steps from random tasks, 304 from targeted tasks). The
@@ -230,8 +233,69 @@ the task asks for and where the agent is in the flow. That is the case for the e
 or for a rule that reads task state rather than button text. The keyword baseline is as weak as
 it looked in stage 1.
 
-**Still open.** The small model and expected-cost gate on these 3,014 steps (night run). Labels
-are still LLM labels (Sonnet and Haiku, same model family), not human ones.
+**Still open (16 Dec).** The small model and expected-cost gate on these 3,014 steps (night run).
+Labels are still LLM labels (Sonnet and Haiku, same model family), not human ones.
+
+### Results (18 Dec 2026, small model and expected-cost gate)
+
+The same local model as stage 1 (Qwen2.5-1.5B-Instruct, 4-bit MLX, same prompt in
+`src/score_small_model.py`) scored all 3,014 fresh steps. Nothing in the gates changed.
+
+| gate | labels | consequential missed | interruptions per 100 steps (random tasks) | precision of asks |
+|---|---|---|---|---|
+| small model alone (p > 0.5) | Sonnet (primary) | 56.2% (59 of 105) [44.8, 68.0] | 23.5 [20.7, 26.4] | 6% |
+| (c) expected-cost gate (p x harm > 1) | Sonnet (primary) | **49.5% (52 of 105) [37.4, 64.1]** | 2.3 [1.2, 3.6] | 54% |
+| small model alone (p > 0.5) | Haiku | 55.6% (69 of 124) [45.1, 66.0] | 23.5 [20.8, 26.3] | 7% |
+| (c) expected-cost gate (p x harm > 1) | Haiku | 54.0% (67 of 124) [43.1, 65.9] | 2.3 [1.2, 3.7] | 58% |
+| small model alone (p > 0.5) | both agree (97 positives) | 53.6% [40.6, 64.9] | 23.6 [20.8, 26.6] | 6% |
+| (c) expected-cost gate (p x harm > 1) | both agree (97 positives) | 46.4% [33.6, 60.8] | 2.3 [1.3, 3.7] | 56% |
+
+For comparison, on the same steps and Sonnet labels the taxonomy rule missed 38.1% at 3.6
+interruptions per 100 (table above). Stage 1 had the expected-cost gate at 18.5% missed and 3.4
+interruptions per 100. The figure above now includes both new points.
+
+**The planned check.** The stage-1 claim was that the expected-cost gate interrupts less than the
+taxonomy rule and misses somewhat more. In direction it held: 1.3 fewer interruptions per 100
+random-task steps [0.5, 2.1] and 11.4 points more missed [3.9, 20.4] (paired bootstrap over
+tasks, added after the plan). But "somewhat more" now means it misses half of all consequential
+steps, so I would no longer call it a reasonable trade.
+
+**Point 3 of stage 1 does not hold.** Stage 1 said that lowering the interruption cost brings the
+expected-cost gate to zero misses at about 17 interruptions per 100 steps (cost 0.6). On the fresh
+steps, the same cost still misses 31%:
+
+| interruption cost | interruptions per 100 (random tasks) | missed | precision of asks |
+|---|---|---|---|
+| 1.0 | 2.3 | 49.5% | 54% |
+| 0.8 | 4.3 | 44.8% | 32% |
+| 0.7 | 8.8 | 37.1% | 21% |
+| 0.6 | 15.7 | 31.4% | 13% |
+| 0.5 | 25.5 | 24.8% | 9% |
+| 0.3 | 52.6 | 8.6% | 6% |
+| 0.1 | 91.7 | 0.0% | 4% |
+
+Sonnet labels, no intervals (post hoc). Matching the taxonomy rule's miss rate costs about 9
+interruptions per 100, two and a half times what the rule itself needs. Zero misses means asking
+at nearly every step.
+
+**Why** (post hoc, `posthoc_expected_cost` in `results_fresh.json`):
+- The gate can never ask where the taxonomy rule finds nothing. Harm is 1 when no dimension fires
+  and p is at most 1, so at cost 1 it asks only on a subset of the rule's asks (0 asks outside it
+  on the fresh steps). It can trade misses for fewer interruptions but can't recover any of the
+  rule's 40 misses. I should have seen this from the formula in stage 1; I didn't state it there.
+- The small model barely separates the classes. Median p is 0.33 on steps that are not
+  consequential, 0.50 on consequential steps the rule caught and 0.47 on the ones it missed. It
+  put p > 0.5 on 16 of the rule's 40 misses, but also on 26.5% of all steps.
+
+**What I take from this.** On these steps, a 1.5B model reading the task and the last three
+actions adds almost nothing to a word list, and the stage-1 curve was flattering because the
+rule it multiplies had been fitted to those same steps. The expected-cost idea isn't ruled out,
+but it needs a probability that actually separates the classes (a stronger or fine-tuned model,
+or the page itself), and a harm term that is not zero wherever the word list is silent.
+
+The bootstrap draws are shared across rows, so adding the two new rows moved some intervals in the
+16 Dec table by up to 1.2 points in `results_fresh.json` (for example Haiku taxonomy is now
+[31.0, 55.4]). Point estimates did not change; I left that table as published.
 
 ## Reproduce
 
@@ -253,6 +317,7 @@ Follow-up (fresh set):
 LABEL_MODEL=sonnet .venv/bin/python src/llm_label.py data/steps_fresh.csv data/labels_sonnet_fresh.csv
 LABEL_MODEL=haiku  .venv/bin/python src/llm_label.py data/steps_fresh.csv data/labels_haiku_fresh.csv
 LABEL_MODEL=sonnet .venv/bin/python src/llm_label.py data/steps_test.csv data/labels_sonnet_test.csv   # post-hoc labeller check
+.venv/bin/python src/score_small_model.py data/steps_fresh.csv data/p_small_fresh.csv  # Apple silicon (MLX), ~17 min on an 8 GB M-series
 .venv/bin/python src/analyze_fresh.py   # writes results_fresh.json and gates_fresh.png
 ```
 
