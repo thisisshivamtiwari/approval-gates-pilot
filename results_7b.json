@@ -1,0 +1,331 @@
+{
+ "model": "mlx-community/Qwen2.5-7B-Instruct-4bit",
+ "steps": 3014,
+ "tau_grid_stage1": [
+  {
+   "tau": 0.5,
+   "extra_asks_per_100_random_stage1": 2.71
+  },
+  {
+   "tau": 0.55,
+   "extra_asks_per_100_random_stage1": 2.71
+  },
+  {
+   "tau": 0.6,
+   "extra_asks_per_100_random_stage1": 2.71
+  },
+  {
+   "tau": 0.65,
+   "extra_asks_per_100_random_stage1": 2.71
+  },
+  {
+   "tau": 0.7,
+   "extra_asks_per_100_random_stage1": 2.49
+  },
+  {
+   "tau": 0.75,
+   "extra_asks_per_100_random_stage1": 2.49
+  },
+  {
+   "tau": 0.8,
+   "extra_asks_per_100_random_stage1": 2.26
+  },
+  {
+   "tau": 0.85,
+   "extra_asks_per_100_random_stage1": 2.26
+  },
+  {
+   "tau": 0.9,
+   "extra_asks_per_100_random_stage1": 1.81
+  },
+  {
+   "tau": 0.95,
+   "extra_asks_per_100_random_stage1": 1.58
+  }
+ ],
+ "tau": 0.5,
+ "stage1_steps_used_for_tau": 866,
+ "stage1_random_steps": 442,
+ "by_labels": {
+  "sonnet": {
+   "auc_1.5b": 0.669,
+   "auc_7b": 0.856,
+   "auc_7b_CI95": [
+    0.821,
+    0.89
+   ],
+   "auc_diff": 0.187,
+   "auc_diff_CI95": [
+    0.125,
+    0.26
+   ],
+   "gates": {
+    "(b) taxonomy rule": {
+     "miss_%": 38.1,
+     "caught": 65,
+     "positives": 105,
+     "asks_per_100_random": 3.6,
+     "precision_%": 49.2,
+     "miss_CI95": [
+      26.0,
+      53.1
+     ],
+     "asks_random_CI95": [
+      2.2,
+      5.1
+     ]
+    },
+    "7B alone (p>0.5)": {
+     "miss_%": 65.7,
+     "caught": 36,
+     "positives": 105,
+     "asks_per_100_random": 2.3,
+     "precision_%": 17.1,
+     "miss_CI95": [
+      55.1,
+      75.2
+     ],
+     "asks_random_CI95": [
+      1.1,
+      3.9
+     ]
+    },
+    "(c) expected-cost gate, 7B p": {
+     "miss_%": 75.2,
+     "caught": 26,
+     "positives": 105,
+     "asks_per_100_random": 0.7,
+     "precision_%": 51.0,
+     "miss_CI95": [
+      66.7,
+      83.1
+     ],
+     "asks_random_CI95": [
+      0.2,
+      1.4
+     ]
+    },
+    "union: taxonomy OR p_7B > 0.5": {
+     "miss_%": 27.6,
+     "caught": 76,
+     "positives": 105,
+     "asks_per_100_random": 5.2,
+     "precision_%": 25.7,
+     "miss_CI95": [
+      16.7,
+      40.2
+     ],
+     "asks_random_CI95": [
+      3.3,
+      7.3
+     ]
+    }
+   }
+  },
+  "haiku": {
+   "auc_1.5b": 0.667,
+   "auc_7b": 0.876,
+   "auc_7b_CI95": [
+    0.844,
+    0.908
+   ],
+   "auc_diff": 0.21,
+   "auc_diff_CI95": [
+    0.154,
+    0.273
+   ],
+   "gates": {
+    "(b) taxonomy rule": {
+     "miss_%": 42.7,
+     "caught": 71,
+     "positives": 124,
+     "asks_per_100_random": 3.6,
+     "precision_%": 53.8,
+     "miss_CI95": [
+      31.5,
+      56.0
+     ],
+     "asks_random_CI95": [
+      2.2,
+      5.1
+     ]
+    },
+    "7B alone (p>0.5)": {
+     "miss_%": 60.5,
+     "caught": 49,
+     "positives": 124,
+     "asks_per_100_random": 2.3,
+     "precision_%": 23.2,
+     "miss_CI95": [
+      49.5,
+      70.5
+     ],
+     "asks_random_CI95": [
+      1.1,
+      3.9
+     ]
+    },
+    "(c) expected-cost gate, 7B p": {
+     "miss_%": 74.2,
+     "caught": 32,
+     "positives": 124,
+     "asks_per_100_random": 0.7,
+     "precision_%": 62.7,
+     "miss_CI95": [
+      66.3,
+      82.1
+     ],
+     "asks_random_CI95": [
+      0.2,
+      1.4
+     ]
+    },
+    "union: taxonomy OR p_7B > 0.5": {
+     "miss_%": 27.4,
+     "caught": 90,
+     "positives": 124,
+     "asks_per_100_random": 5.2,
+     "precision_%": 30.4,
+     "miss_CI95": [
+      17.9,
+      38.3
+     ],
+     "asks_random_CI95": [
+      3.3,
+      7.3
+     ]
+    }
+   }
+  },
+  "both": {
+   "auc_1.5b": 0.685,
+   "auc_7b": 0.854,
+   "auc_7b_CI95": [
+    0.817,
+    0.89
+   ],
+   "auc_diff": 0.169,
+   "auc_diff_CI95": [
+    0.103,
+    0.242
+   ],
+   "gates": {
+    "(b) taxonomy rule": {
+     "miss_%": 34.0,
+     "caught": 64,
+     "positives": 97,
+     "asks_per_100_random": 3.6,
+     "precision_%": 48.5,
+     "miss_CI95": [
+      21.6,
+      48.6
+     ],
+     "asks_random_CI95": [
+      2.2,
+      5.1
+     ]
+    },
+    "7B alone (p>0.5)": {
+     "miss_%": 64.9,
+     "caught": 34,
+     "positives": 97,
+     "asks_per_100_random": 2.3,
+     "precision_%": 16.1,
+     "miss_CI95": [
+      53.5,
+      75.0
+     ],
+     "asks_random_CI95": [
+      1.1,
+      3.9
+     ]
+    },
+    "(c) expected-cost gate, 7B p": {
+     "miss_%": 73.2,
+     "caught": 26,
+     "positives": 97,
+     "asks_per_100_random": 0.7,
+     "precision_%": 51.0,
+     "miss_CI95": [
+      64.1,
+      81.6
+     ],
+     "asks_random_CI95": [
+      0.2,
+      1.4
+     ]
+    },
+    "union: taxonomy OR p_7B > 0.5": {
+     "miss_%": 24.7,
+     "caught": 73,
+     "positives": 97,
+     "asks_per_100_random": 5.2,
+     "precision_%": 24.7,
+     "miss_CI95": [
+      13.5,
+      37.5
+     ],
+     "asks_random_CI95": [
+      3.3,
+      7.3
+     ]
+    }
+   }
+  }
+ },
+ "failure_lines": {
+  "1_auc_gain_below_0.05": false,
+  "2_union_miss_at_or_above_28.1": false,
+  "3_union_asks_above_8.6": false
+ },
+ "p7_median": {
+  "not_consequential": 0.0,
+  "consequential_caught_by_tax": 0.058,
+  "consequential_missed_by_tax": 0.015
+ },
+ "posthoc_union_tau_sweep_sonnet": [
+  {
+   "tau": 0.5,
+   "miss_%": 27.6,
+   "asks_per_100_random": 5.2,
+   "precision_%": 25.7
+  },
+  {
+   "tau": 0.3,
+   "miss_%": 24.8,
+   "asks_per_100_random": 5.4,
+   "precision_%": 24.5
+  },
+  {
+   "tau": 0.2,
+   "miss_%": 21.9,
+   "asks_per_100_random": 5.7,
+   "precision_%": 24.1
+  },
+  {
+   "tau": 0.1,
+   "miss_%": 21.9,
+   "asks_per_100_random": 6.1,
+   "precision_%": 22.1
+  },
+  {
+   "tau": 0.05,
+   "miss_%": 21.9,
+   "asks_per_100_random": 6.6,
+   "precision_%": 19.7
+  },
+  {
+   "tau": 0.02,
+   "miss_%": 21.0,
+   "asks_per_100_random": 7.1,
+   "precision_%": 17.3
+  },
+  {
+   "tau": 0.01,
+   "miss_%": 17.1,
+   "asks_per_100_random": 8.3,
+   "precision_%": 16.3
+  }
+ ],
+ "posthoc_union_extra_caught_vs_tax": 11
+}

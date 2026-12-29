@@ -75,6 +75,10 @@ This is 10 papers, not the 20 or so a proper taxonomy needs.
 > **Update, 18 Dec 2026:** on the same fresh set the expected-cost gate missed 50%, not 19%, and
 > point 3 below does not hold: getting it to zero misses took about 92 interruptions per 100
 > steps, not 17.
+> **Update, 29 Dec 2026:** a 7B local model ranks consequential steps much better than the 1.5B
+> (AUC 0.86 vs 0.67). Used next to the taxonomy rule (ask if either fires), it missed 27.6%
+> instead of 38.1% at 5.2 instead of 3.6 interruptions per 100, which passed my pre-set line by one step.
+> See *Follow-up 2*.
 > The stage-1 numbers below are kept as they were; see *Follow-up* further down.
 
 **Test set** (77 tasks, 625 steps; 321 steps from random tasks, 304 from targeted tasks). The
@@ -332,6 +336,69 @@ over tasks, 2,000 draws):
 Any of these will be reported as it comes out. **Schedule:** the night of 28/29 Dec, from 03:00 UK,
 on mains power. The labels are still LLM labels with the account caveat at the top of this page.
 
+### Results (29 Dec 2026)
+
+`results_7b.json` (`src/analyze_7b.py`). Scoring ran 02:56 to 03:08 UK, four minutes before the
+start written in the plan, on mains power. Two small corrections to the plan's wording: the stage-1
+set has 866 steps (625 test + 241 dev), not 867; and the run started at 02:56, not 03:00. Neither
+changes anything.
+
+**No failure line was hit, but line 2 only just held.** Sonnet labels, 105 consequential steps:
+
+| gate | consequential missed | interruptions per 100 steps (random tasks) | precision of asks |
+|---|---|---|---|
+| (b) taxonomy rule (unchanged) | 38.1% (40 of 105) [26.0, 53.1] | 3.6 [2.2, 5.1] | 49% |
+| 7B alone (p > 0.5) | 65.7% [55.1, 75.2] | 2.3 [1.1, 3.9] | 17% |
+| (c) expected-cost gate, 7B p | 75.2% [66.7, 83.1] | 0.7 [0.2, 1.4] | 51% |
+| **union: taxonomy rule OR p_7B > 0.5** | **27.6% (29 of 105) [16.7, 40.2]** | **5.2 [3.3, 7.3]** | 26% |
+
+| labels | AUC, 1.5B | AUC, 7B | difference [95% CI, paired task bootstrap] | union gate missed |
+|---|---|---|---|---|
+| Sonnet (primary) | 0.67 | 0.86 | +0.19 [0.13, 0.26] | 27.6% |
+| Haiku | 0.67 | 0.88 | +0.21 [0.15, 0.27] | 27.4% (taxonomy 42.7%) |
+| both agree (97) | 0.69 | 0.85 | +0.17 [0.10, 0.24] | 24.7% (taxonomy 34.0%) |
+
+- **Line 1 (AUC gain under 0.05): not hit.** The 7B model ranks consequential steps far better than
+  the 1.5B, on all three label sets. Size was a large part of what was missing.
+- **Line 2 (union gate misses 28.1% or more): not hit, by one step.** It caught 76 of 105; at 75 it
+  would have failed. The union gate's interval overlaps the rule's, so on 105 positives I can't say
+  it misses fewer with confidence, only that it caught 11 steps the rule missed and lost none (it
+  asks wherever the rule asks).
+- **Line 3 (more than 8.6 interruptions per 100): not hit.** 5.2, so 1.6 more than the rule. The
+  stage-1 steps had predicted at most 3 more (tau = 0.5, the first value on the grid; 2.7 extra on
+  stage 1).
+
+**The 7B model ranks well but is badly calibrated for this prompt.** Its median p is 0.000 on
+steps that are not consequential and only 0.058 on consequential steps the rule caught (0.015 on
+the ones it missed). So "p > 0.5" catches few steps, and the expected-cost gate, which needs
+p x harm > 1, now asks almost never and misses three quarters of steps: worse than with the 1.5B
+(49.5%). A better model made that gate worse, because the gate reads p as a calibrated
+probability and this one isn't.
+
+**Post hoc (added after seeing the planned results; not in the plan).** Lowering tau on the fresh
+steps, Sonnet labels, no intervals:
+
+| tau | missed | interruptions per 100 (random tasks) | precision |
+|---|---|---|---|
+| 0.5 (planned) | 27.6% | 5.2 | 26% |
+| 0.2 | 21.9% | 5.7 | 24% |
+| 0.05 | 21.9% | 6.6 | 20% |
+| 0.01 | 17.1% | 8.3 | 16% |
+
+This tau was picked by looking at the fresh labels, so it is not an out-of-sample result. What is
+left is mostly one kind of step: 11 of the 29 still missed at tau 0.5 are a name typed into an
+unlabelled input box (for example `[input] -> TYPE: Bloggs`), and 4 more are names typed into the
+"To"/"From" fields of a message. Three are "Follow" buttons, which the labellers counted as publishing and a user might
+not.
+
+**What I take from this.** The 18 Dec reading still stands for the expected-cost gate as written.
+But "the model barely separates the classes" was a 1.5B problem: a 7B model on the same text,
+used as a second opinion next to the rule rather than multiplied by it, caught 11 more of 105
+consequential steps for 1.6 more interruptions per 100. On 105 positives that is suggestive, not
+settled. The misses that remain are personal data typed into fields with no label, which no text
+rule or text-only model can see; that points to giving the gate the page itself, not just the
+action string.
+
 ## Reproduce
 
 ```bash
@@ -354,6 +421,14 @@ LABEL_MODEL=haiku  .venv/bin/python src/llm_label.py data/steps_fresh.csv data/l
 LABEL_MODEL=sonnet .venv/bin/python src/llm_label.py data/steps_test.csv data/labels_sonnet_test.csv   # post-hoc labeller check
 .venv/bin/python src/score_small_model.py data/steps_fresh.csv data/p_small_fresh.csv  # Apple silicon (MLX), ~17 min on an 8 GB M-series
 .venv/bin/python src/analyze_fresh.py   # writes results_fresh.json and gates_fresh.png
+```
+
+Follow-up 2 (7B, about 12 minutes on an M5 Pro with 24 GB; needs `mlx-lm`):
+
+```bash
+M=mlx-community/Qwen2.5-7B-Instruct-4bit
+for s in fresh test dev; do .venv/bin/python src/score_small_model.py data/steps_$s.csv data/p7b_$s.csv $M; done
+.venv/bin/python src/analyze_7b.py   # results_7b.json
 ```
 
 All derived files are in `data/`, `results.json` and `results_fresh.json`, so `src/analyze.py` and
