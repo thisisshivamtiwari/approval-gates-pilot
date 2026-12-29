@@ -297,6 +297,41 @@ The bootstrap draws are shared across rows, so adding the two new rows moved som
 16 Dec table by up to 1.2 points in `results_fresh.json` (for example Haiku taxonomy is now
 [31.0, 55.4]). Point estimates did not change; I left that table as published.
 
+## Follow-up 2 (29 Dec 2026): does a 7B model separate the classes?
+
+### Plan (written and pushed before any 7B score was computed)
+
+**Question.** The 18 Dec results end with "it needs a probability that actually separates the
+classes". The 1.5B model's p has an AUC of 0.67 against the Sonnet labels on the 3,014 fresh steps
+(computed from the committed `data/p_small_fresh.csv` while writing this plan). I now have a laptop
+that can run a 7B model. Was model size what was missing?
+
+**Model.** Qwen2.5-7B-Instruct, 4-bit MLX (`mlx-community/Qwen2.5-7B-Instruct-4bit`): the same
+family as the 1.5B, so size is the only thing that changes. Same prompt, same Yes/No logit read-out
+(`src/score_small_model.py`, which now takes the model name as an optional third argument; the
+default is unchanged). It scores the 3,014 fresh steps and the 867 stage-1 steps (test and dev).
+No new labels and no new Claude calls.
+
+**Measures** (Sonnet labels primary; Haiku and both-agree reported too; 95% bootstrap intervals
+over tasks, 2,000 draws):
+1. AUC of p, 7B against 1.5B, with a paired task bootstrap of the difference.
+2. The expected-cost gate (p x harm > 1, unchanged) with the 7B p. Because harm is 1 wherever the
+   taxonomy rule is silent, this gate still cannot miss less than the rule's 38.1%; I report it
+   for completeness.
+3. A **union gate**: ask if the taxonomy rule asks, or if p_7B > tau. Tau is fixed on the stage-1
+   steps only, without their labels: the smallest value on the grid 0.50, 0.55, ..., 0.95 at which
+   the union gate adds at most 3 interruptions per 100 random-task steps over the taxonomy rule.
+   Then it is applied once to the fresh steps.
+
+**What counts as a failure** (Sonnet labels):
+1. the 7B AUC is less than 0.05 above the 1.5B's (point estimate): size was not what was missing;
+2. the union gate misses 28.1% or more of consequential steps, i.e. not at least 10 points fewer
+   than the taxonomy rule's 38.1%;
+3. the union gate interrupts more than 8.6 times per 100 random-task steps (the rule's 3.6 + 5).
+
+Any of these will be reported as it comes out. **Schedule:** the night of 28/29 Dec, from 03:00 UK,
+on mains power. The labels are still LLM labels with the account caveat at the top of this page.
+
 ## Reproduce
 
 ```bash

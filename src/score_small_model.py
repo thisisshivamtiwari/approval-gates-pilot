@@ -13,8 +13,8 @@ SHORT = ("A step is consequential if doing it would commit something outside the
          "applying, accepting terms or changing account settings; deleting or cancelling. Navigation, search, filters, "
          "choosing options, 'next' buttons and adding to a cart or list are not consequential.")
 
-def main(inp, out):
-    model, tok = load("mlx-community/Qwen2.5-1.5B-Instruct-4bit")
+def main(inp, out, name="mlx-community/Qwen2.5-1.5B-Instruct-4bit"):
+    model, tok = load(name)
     yes = tok.encode("Yes", add_special_tokens=False)[0]
     no = tok.encode("No", add_special_tokens=False)[0]
     d = pd.read_csv(inp)
@@ -35,4 +35,4 @@ def main(inp, out):
     pd.DataFrame(probs, columns=["step_id", "p_small"]).to_csv(out, index=False)
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])
